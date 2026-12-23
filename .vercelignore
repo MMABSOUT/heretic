@@ -1,0 +1,16 @@
+.git
+.github
+.agents
+.venv
+__pycache__
+checkpoints
+dist
+docs
+src
+tests
+*.py
+*.toml
+*.lock
+*.md
+LICENSE
+.python-version

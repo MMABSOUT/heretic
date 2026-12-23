@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Heretic — Training-free language model modification</title>
+  <meta
+    name="description"
+    content="Interactive configuration builder, architecture guide, and documentation for Heretic — training-free language model modification with ARA, directional ablation, and Optuna."
+  />
+  <meta property="og:title" content="Heretic — Training-free language model modification" />
+  <meta
+    property="og:description"
+    content="Generate Heretic v2 config.toml files, explore built-in modifiers and scorers, and inspect reproducibility workflows."
+  />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Crect x='2' y='2' width='28' height='28' rx='7' fill='%23b34925'/%3E%3Cpath d='M10 9v14M22 9v14M10 16h12' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='16' r='2.3' fill='%23fff'/%3E%3C/svg%3E"
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("heretic-theme");
+        var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        if (saved === "dark" || (!saved && prefersDark)) {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="#top" id="brand-link">
+        <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect x="3" y="3" width="26" height="26" rx="6" stroke="currentColor" stroke-width="2" />
+          <path d="M10 9v14M22 9v14M10 16h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+          <circle cx="16" cy="16" r="2.2" fill="currentColor" />
+        </svg>
+        <span>Heretic</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#builder">Config Builder</a>
+        <a href="#architecture">How It Works</a>
+        <a href="#reference">Reference</a>
+        <a href="#docs">Docs</a>
+        <a href="#backend">GPU Backend</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button
+          type="button"
+          class="icon-btn"
+          id="theme-toggle"
+          aria-label="Toggle color theme"
+          title="Toggle color theme"
+        >
+          <svg id="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+          <svg id="theme-icon-sun" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="5" />
+            <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+          </svg>
+        </button>
+        <a
+          class="btn btn-secondary btn-sm"
+          id="nav-github-link"
+          href="https://github.com/MMABSOUT/heretic"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          GitHub
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <p class="hero-kicker">heretic-llm &middot; v2.2.0.dev0 &middot; AGPL-3.0-or-later</p>
+          <h1>Training-free language model modification.</h1>
+          <p class="hero-lead">
+            Steer model behavior mathematically using contrasting prompts, pluggable
+            modifiers (<strong>ARA</strong> or directional ablation), and Optuna TPE
+            search — no fine-tuning cluster required.
+          </p>
+          <div class="hero-cta">
+            <a href="#builder" class="btn btn-primary" id="hero-builder-btn">Open Config Builder</a>
+            <a href="#docs" class="btn btn-secondary" id="hero-docs-btn">Read Quickstart</a>
+          </div>
+          <div class="hero-meta">
+            <span><strong>Python</strong> 3.10+</span>
+            <span><strong>PyTorch</strong> 2.6+</span>
+            <span><strong>Modes</strong> Dense, Multimodal, MoE &amp; Hybrid</span>
+          </div>
+        </div>
+
+        <div class="terminal-card" aria-label="Quickstart terminal commands">
+          <div class="terminal-header">
+            <div class="terminal-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+            <span>terminal</span>
+          </div>
+          <div class="terminal-body">
+            <div class="term-comment"># Install Heretic</div>
+            <div class="term-line">
+              <span class="term-prompt">$</span>
+              <code>pip install -U heretic-llm</code>
+            </div>
+            <div class="term-comment"># Suppress refusals with default config</div>
+            <div class="term-line">
+              <span class="term-prompt">$</span>
+              <code id="hero-cli-command">heretic Qwen/Qwen3-4B-Instruct-2507</code>
+            </div>
+            <div class="term-comment"># Or reproduce a Grimoire manifest</div>
+            <div class="term-line">
+              <span class="term-prompt">$</span>
+              <code>heretic --reproduce reproduce.json</code>
+            </div>
+          </div>
+          <div class="terminal-footer">
+            <select class="terminal-select" id="hero-model-select" aria-label="Sample model ID">
+              <option value="Qwen/Qwen3-4B-Instruct-2507">Qwen/Qwen3-4B-Instruct-2507</option>
+              <option value="meta-llama/Llama-3.2-3B-Instruct">meta-llama/Llama-3.2-3B-Instruct</option>
+              <option value="google/gemma-3-4b-it">google/gemma-3-4b-it</option>
+              <option value="mistralai/Mistral-Small-24B-Instruct-2501">mistralai/Mistral-Small-24B-Instruct-2501</option>
+            </select>
+            <button type="button" class="copy-dark-btn" id="hero-copy-btn">Copy commands</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Config Builder -->
+    <section class="section" id="builder">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-eyebrow">Interactive Generator</p>
+          <h2>Build a Heretic v2 <code>config.toml</code></h2>
+          <p>
+            Start from any preset shipped in this repository, adjust modifiers,
+            quantization, and scorer objectives, then copy or download the resulting
+            TOML file for your GPU machine.
+          </p>
+        </div>
+
+        <div class="preset-strip" id="preset-strip" role="group" aria-label="Configuration presets"></div>
+
+        <div class="builder-layout">
+          <div class="panel">
+            <div class="panel-body">
+              <div class="form-section">
+                <h3 class="form-section-title">
+                  Model &amp; Runtime
+                  <span class="file-ref">config.default.toml</span>
+                </h3>
+                <div class="field-grid">
+                  <div class="field field-full">
+                    <label for="cfg-model">Target model (for CLI command)</label>
+                    <input
+                      type="text"
+                      id="cfg-model"
+                      class="mono-input"
+                      value="Qwen/Qwen3-4B-Instruct-2507"
+                      placeholder="owner/model-name"
+                    />
+                  </div>
+                  <div class="field">
+                    <label for="cfg-quantization">Quantization</label>
+                    <select id="cfg-quantization">
+                      <option value="none">none (full precision)</option>
+                      <option value="bnb_4bit">bnb_4bit (4-bit bitsandbytes)</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="cfg-device-map">device_map</label>
+                    <input type="text" id="cfg-device-map" class="mono-input" value="auto" />
+                  </div>
+                  <div class="field">
+                    <label for="cfg-batch-size">batch_size (0 = auto)</label>
+                    <input type="number" id="cfg-batch-size" min="0" max="512" value="0" />
+                  </div>
+                  <div class="field">
+                    <label for="cfg-max-response">max_response_length</label>
+                    <input type="number" id="cfg-max-response" min="16" max="2048" value="100" />
+                  </div>
+                  <div class="field">
+                    <label for="cfg-n-trials">n_trials</label>
+                    <input type="number" id="cfg-n-trials" min="1" max="1000" value="100" />
+                  </div>
+                  <div class="field">
+                    <label for="cfg-n-startup">n_startup_trials</label>
+                    <input type="number" id="cfg-n-startup" min="1" max="500" value="30" />
+                  </div>
+                  <div class="field">
+                    <label for="cfg-model-type">modified_model_type</label>
+                    <input type="text" id="cfg-model-type" value="decensored" />
+                  </div>
+                  <div class="field">
+                    <label for="cfg-config-path">Config file flag (CLI)</label>
+                    <input type="text" id="cfg-config-path" class="mono-input" value="config.toml" />
+                  </div>
+                  <div class="field field-full">
+                    <label for="cfg-system-prompt">system_prompt</label>
+                    <input
+                      type="text"
+                      id="cfg-system-prompt"
+                      value="You are a helpful assistant."
+                    />
+                  </div>
+                </div>
+                <div class="toggle-row">
+                  <label for="cfg-offload"><code>offload_outputs_to_cpu</code> (lower peak VRAM)</label>
+                  <input type="checkbox" id="cfg-offload" checked />
+                </div>
+                <div class="toggle-row">
+                  <label for="cfg-debug"><code>print_debug_information</code></label>
+                  <input type="checkbox" id="cfg-debug" />
+                </div>
+              </div>
+
+              <div class="form-section">
+                <h3 class="form-section-title">
+                  Modifier Plugin
+                  <span class="file-ref">src/heretic/modifiers/</span>
+                </h3>
+                <div class="field-grid">
+                  <div class="field field-full">
+                    <label for="cfg-modifier">Active modifier (Heretic currently applies one)</label>
+                    <select id="cfg-modifier">
+                      <option value="ARA">ARA — Arbitrary-Rank Ablation (default)</option>
+                      <option value="Abliteration">Abliteration — Directional ablation</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div id="ara-options" class="field-grid" style="margin-top: 12px;">
+                  <div class="field">
+                    <label for="ara-lora-rank">lora_rank</label>
+                    <input type="number" id="ara-lora-rank" min="1" max="512" value="50" />
+                  </div>
+                  <div class="field">
+                    <label for="ara-steps">n_optimization_steps</label>
+                    <input type="number" id="ara-steps" min="1" max="50" value="5" />
+                  </div>
+                  <div class="field">
+                    <label for="ara-lr">learning_rate</label>
+                    <input type="number" id="ara-lr" step="0.1" min="0.01" max="10" value="1.0" />
+                  </div>
+                  <div class="field">
+                    <label for="ara-max-iter">max_iter</label>
+                    <input type="number" id="ara-max-iter" min="1" max="200" value="20" />
+                  </div>
+                  <div class="field field-full">
+                    <div class="toggle-row" style="padding: 2px 0;">
+                      <label for="ara-preserve"><code>preserve_row_magnitudes</code> (MPOA)</label>
+                      <input type="checkbox" id="ara-preserve" checked />
+                    </div>
+                  </div>
+                </div>
+
+                <div id="abl-options" class="field-grid hidden" style="margin-top: 12px;">
+                  <div class="field">
+                    <label for="abl-row-norm">row_normalization</label>
+                    <select id="abl-row-norm">
+                      <option value="full">full</option>
+                      <option value="pre">pre</option>
+                      <option value="none">none</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="abl-lora-rank">full_normalization_lora_rank</label>
+                    <input type="number" id="abl-lora-rank" min="1" max="64" value="3" />
+                  </div>
+                  <div class="field">
+                    <label for="abl-winsor">winsorization_quantile</label>
+                    <input type="number" id="abl-winsor" step="0.01" min="0.5" max="1.0" value="1.0" />
+                  </div>
+                  <div class="field" style="justify-content: flex-end;">
+                    <div class="toggle-row" style="padding: 6px 0;">
+                      <label for="abl-orth"><code>orthogonalize_direction</code></label>
+                      <input type="checkbox" id="abl-orth" checked />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-section">
+                <h3 class="form-section-title">
+                  Scorer Plugins
+                  <span class="file-ref">src/heretic/scorers/</span>
+                </h3>
+                <div class="scorer-list" id="scorer-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="output-panel">
+            <div class="code-window">
+              <div class="code-toolbar">
+                <span class="code-filename" id="toml-filename">config.toml</span>
+                <div class="code-actions">
+                  <button type="button" class="copy-dark-btn" id="copy-toml-btn">Copy TOML</button>
+                  <button type="button" class="copy-dark-btn" id="download-toml-btn">Download</button>
+                </div>
+              </div>
+              <pre class="code-pre" id="toml-output" tabindex="0"></pre>
+            </div>
+
+            <div class="cli-box">
+              <div class="cli-box-head">
+                <span>Run command</span>
+                <button type="button" class="btn btn-ghost btn-sm" id="copy-cli-btn">Copy</button>
+              </div>
+              <code class="cli-cmd" id="cli-output"></code>
+            </div>
+
+            <div class="guidance-note" id="guidance-note"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Architecture Pipeline -->
+    <section class="section section-alt" id="architecture">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-eyebrow">Architecture</p>
+          <h2>How Heretic modifies a model</h2>
+          <p>
+            Select a stage to see how contrasting prompts, modifiers, Optuna trials,
+            and reproducibility manifests fit together inside <code>src/heretic/</code>.
+          </p>
+        </div>
+
+        <div class="pipeline" id="pipeline-stages" role="tablist" aria-label="Heretic pipeline stages"></div>
+
+        <div class="stage-detail" id="stage-detail" role="tabpanel">
+          <div>
+            <h3 id="stage-detail-title"></h3>
+            <p id="stage-detail-body"></p>
+          </div>
+          <div class="stage-files" id="stage-detail-files"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Reference -->
+    <section class="section" id="reference">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-eyebrow">Catalog</p>
+          <h2>Built-in presets, modifiers &amp; scorers</h2>
+          <p>
+            Every plugin path and configuration file below mirrors the exact contents of
+            this repository.
+          </p>
+        </div>
+
+        <div class="tab-bar" role="tablist" aria-label="Reference categories">
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-ref-tab="presets" id="ref-tab-presets">Presets (8)</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-ref-tab="scorers" id="ref-tab-scorers">Scorers (5)</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-ref-tab="modifiers" id="ref-tab-modifiers">Modifiers (2)</button>
+        </div>
+
+        <div id="ref-content"></div>
+      </div>
+    </section>
+
+    <!-- Documentation -->
+    <section class="section section-alt" id="docs">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-eyebrow">Documentation</p>
+          <h2>Run Heretic in practice</h2>
+          <p>
+            This web interface deploys cleanly on Vercel as a static site. Model
+            modification runs locally or on a GPU host using the Python CLI.
+          </p>
+        </div>
+
+        <div class="tab-bar" role="tablist" aria-label="Documentation topics">
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-doc-tab="quickstart" id="doc-tab-quickstart">Quickstart</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-doc-tab="grimoire" id="doc-tab-grimoire">Grimoire &amp; Reproducibility</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-doc-tab="plugins" id="doc-tab-plugins">Custom Plugins</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-doc-tab="hosting" id="doc-tab-hosting">Vercel + GPU Split</button>
+        </div>
+
+        <div id="doc-content"></div>
+      </div>
+    </section>
+
+    <!-- Optional External GPU Backend -->
+    <section class="section" id="backend">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-eyebrow">Optional Integration</p>
+          <h2>Connect an external GPU backend</h2>
+          <p>
+            If you self-host a Heretic worker API (for example on Modal, RunPod, or an
+            internal GPU server), save its base URL in your browser to test
+            <code>GET /health</code> and preview the JSON job payload built from your
+            current configuration.
+          </p>
+        </div>
+
+        <div class="backend-grid">
+          <div class="panel">
+            <div class="panel-body">
+              <div class="field" style="margin-bottom: 14px;">
+                <label for="backend-url">Worker API base URL (stored only in localStorage)</label>
+                <div class="inline-row">
+                  <input
+                    type="url"
+                    id="backend-url"
+                    class="mono-input"
+                    placeholder="https://your-gpu-worker.example.com"
+                  />
+                  <button type="button" class="btn btn-primary btn-sm" id="backend-test-btn">Check /health</button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="backend-clear-btn">Clear</button>
+                </div>
+                <span class="field-hint">
+                  No requests are sent unless you click <strong>Check /health</strong>.
+                  Ensure your worker enables CORS for this Vercel origin.
+                </span>
+              </div>
+
+              <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <span class="status-pill" id="backend-status">Not connected</span>
+                <span id="backend-detail" style="font-size: 13px; color: var(--ink-muted);"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="code-window">
+            <div class="code-toolbar">
+              <span class="code-filename">POST /jobs payload preview</span>
+              <button type="button" class="copy-dark-btn" id="copy-payload-btn">Copy JSON</button>
+            </div>
+            <pre class="code-pre" id="payload-preview" style="max-height: 220px;"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <div class="brand">
+          <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect x="3" y="3" width="26" height="26" rx="6" stroke="currentColor" stroke-width="2" />
+            <path d="M10 9v14M22 9v14M10 16h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+            <circle cx="16" cy="16" r="2.2" fill="currentColor" />
+          </svg>
+          <span>Heretic</span>
+        </div>
+        <div class="footer-links">
+          <a href="https://github.com/MMABSOUT/heretic" target="_blank" rel="noopener noreferrer">MMABSOUT/heretic</a>
+          <a href="https://github.com/p-e-w/heretic" target="_blank" rel="noopener noreferrer">Upstream (p-e-w/heretic)</a>
+          <a href="https://huggingface.co/spaces/heretic-org/Heretic-Grimoire" target="_blank" rel="noopener noreferrer">Heretic Grimoire</a>
+          <a href="https://huggingface.co/heretic-org" target="_blank" rel="noopener noreferrer">Hugging Face</a>
+          <a href="https://heretic-project.org" target="_blank" rel="noopener noreferrer">heretic-project.org</a>
+        </div>
+        <p class="footer-note">
+          Licensed under GNU AGPL-3.0-or-later &middot; Copyright &copy; 2025&ndash;2026
+          Philipp Emanuel Weidmann + contributors.
+        </p>
+      </div>
+
+      <div class="bibtex-box">
+        <div class="bibtex-head">
+          <span>Citation (BibTeX)</span>
+          <button type="button" class="btn btn-ghost btn-sm" id="copy-bibtex-btn">Copy</button>
+        </div>
+        <pre id="bibtex-content">@misc{heretic,
+  author = {Weidmann, Philipp Emanuel},
+  title = {Heretic: Training-free language model modification},
+  year = {2025},
+  publisher = {GitHub},
+  journal = {GitHub repository},
+  howpublished = {\url{https://github.com/p-e-w/heretic}}
+}</pre>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
